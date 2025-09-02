@@ -2,7 +2,7 @@
     "name": "Go-React-Postgres Full Stack",
     "dockerComposeFile": "../docker-compose.yml",
     "service": "app",
-    "workspaceFolder": "/workspace",
+    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
     "forwardPorts": [5173, 8000, 5432],
     "portsAttributes": {
         "5173": { 

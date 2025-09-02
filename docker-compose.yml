@@ -6,8 +6,8 @@ services:
       context: .
       dockerfile: .devcontainer/Dockerfile
     volumes:
-      - .:/workspace:cached
-    working_dir: /workspace
+      - .:/workspaces/${COMPOSE_PROJECT_NAME:-go-js}:cached
+    working_dir: /workspaces/${COMPOSE_PROJECT_NAME:-go-js}
     environment:
       NODE_ENV: development
       POSTGRES_URL: postgres://dev:dev@postgres:5432/app
