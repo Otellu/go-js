@@ -14,11 +14,12 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Go development tools
-RUN go install golang.org/x/tools/gopls@v0.16.2 && \
-    go install github.com/go-delve/delve/cmd/dlv@latest && \
-    go install github.com/rakyll/hey@latest && \
-    go install github.com/cosmtrek/air@v1.61.0 && \
-    go install honnef.co/go/tools/cmd/staticcheck@latest
+# Split into separate RUN commands for better debugging
+RUN go install golang.org/x/tools/gopls@v0.16.2
+RUN go install github.com/go-delve/delve/cmd/dlv@v1.23.0
+RUN go install github.com/air-verse/air@v1.52.3
+RUN go install github.com/rakyll/hey@v0.1.4
+RUN go install honnef.co/go/tools/cmd/staticcheck@v0.4.7
 
 # Install global npm packages
 RUN npm install -g pnpm@latest

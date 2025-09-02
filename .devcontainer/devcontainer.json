@@ -37,7 +37,7 @@
             "**/LICENSE": true
         },
         "go.useLanguageServer": true,
-        "go.lintTool": "golint",
+        "go.lintTool": "staticcheck",
         "go.lintOnSave": "package",
         "editor.formatOnSave": true,
         "[javascript]": {
