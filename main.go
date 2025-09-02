@@ -143,64 +143,41 @@ func main() {
 	api.HandleFunc("/users", usersHandler).Methods("GET")
 
 	// CORS configuration
-	allowedOrigins := []string{
-		"http://localhost:5173",
-		"http://127.0.0.1:5173",
-	}
-
-	// Add Codespaces URLs - try multiple detection methods
-	if os.Getenv("CODESPACES") == "true" {
-		codespace := os.Getenv("CODESPACE_NAME")
-		if codespace != "" {
-			allowedOrigins = append(allowedOrigins,
-				fmt.Sprintf("https://%s-5173.app.github.dev", codespace),
-				fmt.Sprintf("https://%s-8000.app.github.dev", codespace),
-			)
-			log.Printf("Added Codespaces origins for: %s", codespace)
-		} else {
-			// Fallback: allow all github.dev origins in Codespaces
-			allowedOrigins = append(allowedOrigins, 
-				"https://*.app.github.dev",
-			)
-			log.Println("CODESPACE_NAME not found, using wildcard for github.dev")
-		}
-	}
-
-	// For development, be more permissive
-	if os.Getenv("GO_ENV") == "development" {
-		// Check if we're in any GitHub environment
-		if os.Getenv("GITHUB_ACTIONS") == "true" || os.Getenv("CODESPACES") == "true" || os.Getenv("GITPOD_WORKSPACE_ID") != "" {
-			// Use AllowAll for GitHub environments
-			log.Println("Detected GitHub environment, allowing all origins for development")
-			c := cors.New(cors.Options{
-				AllowedOriginFunc: func(origin string) bool {
-					return true
-				},
-				AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-				AllowedHeaders:   []string{"*"},
-				AllowCredentials: true,
-				MaxAge:           300,
-				Debug:            true,
-			})
-			handler := c.Handler(r)
-			goto serverStart
-		}
-	}
-
-	log.Printf("CORS allowed origins: %v", allowedOrigins)
+	var handler http.Handler
 	
-	c := cors.New(cors.Options{
-		AllowedOrigins:   allowedOrigins,
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"*"},
-		AllowCredentials: true,
-		MaxAge:           300,
-		Debug:            os.Getenv("GO_ENV") == "development",
-	})
-
-	handler := c.Handler(r)
-
-serverStart:
+	// For development in Codespaces, be maximally permissive
+	if os.Getenv("CODESPACES") == "true" && os.Getenv("GO_ENV") == "development" {
+		log.Println("Detected Codespaces development environment, allowing all origins")
+		c := cors.New(cors.Options{
+			AllowOriginFunc: func(origin string) bool {
+				return true // Allow all origins in Codespaces
+			},
+			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowedHeaders:   []string{"*"},
+			AllowCredentials: true,
+			MaxAge:           300,
+			Debug:            true,
+		})
+		handler = c.Handler(r)
+	} else {
+		// Standard CORS configuration for non-Codespaces environments
+		allowedOrigins := []string{
+			"http://localhost:5173",
+			"http://127.0.0.1:5173",
+		}
+		
+		log.Printf("CORS allowed origins: %v", allowedOrigins)
+		
+		c := cors.New(cors.Options{
+			AllowedOrigins:   allowedOrigins,
+			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowedHeaders:   []string{"*"},
+			AllowCredentials: true,
+			MaxAge:           300,
+			Debug:            os.Getenv("GO_ENV") == "development",
+		})
+		handler = c.Handler(r)
+	}
 
 	// Get port from environment or default
 	port := os.Getenv("PORT")
