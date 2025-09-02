@@ -148,7 +148,7 @@ func main() {
 		"http://127.0.0.1:5173",
 	}
 
-	// Add Codespaces URLs dynamically
+	// Add Codespaces URLs - try multiple detection methods
 	if os.Getenv("CODESPACES") == "true" {
 		codespace := os.Getenv("CODESPACE_NAME")
 		if codespace != "" {
@@ -156,14 +156,39 @@ func main() {
 				fmt.Sprintf("https://%s-5173.app.github.dev", codespace),
 				fmt.Sprintf("https://%s-8000.app.github.dev", codespace),
 			)
+			log.Printf("Added Codespaces origins for: %s", codespace)
+		} else {
+			// Fallback: allow all github.dev origins in Codespaces
+			allowedOrigins = append(allowedOrigins, 
+				"https://*.app.github.dev",
+			)
+			log.Println("CODESPACE_NAME not found, using wildcard for github.dev")
 		}
 	}
 
-	// For development, allow all origins if needed
-	if os.Getenv("GO_ENV") == "development" && os.Getenv("CODESPACES") != "true" {
-		allowedOrigins = append(allowedOrigins, "http://localhost:*")
+	// For development, be more permissive
+	if os.Getenv("GO_ENV") == "development" {
+		// Check if we're in any GitHub environment
+		if os.Getenv("GITHUB_ACTIONS") == "true" || os.Getenv("CODESPACES") == "true" || os.Getenv("GITPOD_WORKSPACE_ID") != "" {
+			// Use AllowAll for GitHub environments
+			log.Println("Detected GitHub environment, allowing all origins for development")
+			c := cors.New(cors.Options{
+				AllowedOriginFunc: func(origin string) bool {
+					return true
+				},
+				AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+				AllowedHeaders:   []string{"*"},
+				AllowCredentials: true,
+				MaxAge:           300,
+				Debug:            true,
+			})
+			handler := c.Handler(r)
+			goto serverStart
+		}
 	}
 
+	log.Printf("CORS allowed origins: %v", allowedOrigins)
+	
 	c := cors.New(cors.Options{
 		AllowedOrigins:   allowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
@@ -174,6 +199,8 @@ func main() {
 	})
 
 	handler := c.Handler(r)
+
+serverStart:
 
 	// Get port from environment or default
 	port := os.Getenv("PORT")
