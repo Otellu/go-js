@@ -153,10 +153,63 @@ func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		origin := r.Header.Get("Origin")
+		forwardedHost := r.Header.Get("X-Forwarded-Host")
+		
 		if origin == "" {
 			origin = "no-origin"
 		}
-		log.Printf("[%s] %s from %s (took %s)", r.Method, r.RequestURI, origin, time.Since(start))
+		
+		log.Printf("[%s] %s from %s (forwarded: %s) - %s", 
+			r.Method, r.RequestURI, origin, forwardedHost, time.Since(start))
+		
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Custom CORS middleware for Codespaces
+func customCORSMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// In Codespaces, always add CORS headers
+		if os.Getenv("CODESPACES") == "true" {
+			origin := r.Header.Get("Origin")
+			
+			// If no origin, construct from forwarded headers
+			if origin == "" && r.Header.Get("X-Forwarded-Host") != "" {
+				// Try to construct the origin from the forwarded host
+				proto := r.Header.Get("X-Forwarded-Proto")
+				if proto == "" {
+					proto = "https"
+				}
+				origin = proto + "://" + r.Header.Get("X-Forwarded-Host")
+				log.Printf("Constructed origin from forwarded headers: %s", origin)
+			}
+			
+			// Set CORS headers explicitly
+			if origin != "" {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Vary", "Origin")
+			} else {
+				// Fallback for requests without any origin information
+				w.Header().Set("Access-Control-Allow-Origin", "*")
+			}
+			
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
+			w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, X-CSRF-Token")
+			w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Type")
+			w.Header().Set("Access-Control-Max-Age", "3600")
+			
+			// Important: Don't use credentials with wildcard origin
+			if w.Header().Get("Access-Control-Allow-Origin") != "*" {
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+			}
+			
+			// Handle preflight requests
+			if r.Method == "OPTIONS" {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		
 		next.ServeHTTP(w, r)
 	})
 }
@@ -182,38 +235,31 @@ func main() {
 	api.HandleFunc("/users", usersHandler).Methods("GET")
 	api.HandleFunc("/cors-debug", corsDebugHandler).Methods("GET", "OPTIONS")
 
-	// CORS configuration
+	// CORS configuration with best practices
 	var handler http.Handler
 	
-	// For development in Codespaces, be maximally permissive
-	if os.Getenv("CODESPACES") == "true" && os.Getenv("GO_ENV") == "development" {
-		log.Println("Detected Codespaces development environment, allowing all origins")
-		c := cors.New(cors.Options{
-			AllowOriginFunc: func(origin string) bool {
-				return true // Allow all origins in Codespaces
-			},
-			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"*"},
-			AllowCredentials: true,
-			MaxAge:           300,
-			Debug:            true,
-		})
-		handler = c.Handler(r)
+	if os.Getenv("CODESPACES") == "true" {
+		// Use custom middleware for Codespaces that manually sets headers
+		log.Println("Using custom CORS middleware for Codespaces")
+		handler = customCORSMiddleware(r)
 	} else {
-		// Standard CORS configuration for non-Codespaces environments
+		// Use rs/cors for local/production with specific origins
 		allowedOrigins := []string{
 			"http://localhost:5173",
 			"http://127.0.0.1:5173",
+			"http://localhost:3000",  // Common React port
+			"http://127.0.0.1:3000",
 		}
 		
-		log.Printf("CORS allowed origins: %v", allowedOrigins)
+		log.Printf("Using rs/cors with allowed origins: %v", allowedOrigins)
 		
 		c := cors.New(cors.Options{
 			AllowedOrigins:   allowedOrigins,
 			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"*"},
+			AllowedHeaders:   []string{"Accept", "Content-Type", "Content-Length", "Accept-Encoding", "Authorization", "X-CSRF-Token"},
+			ExposedHeaders:   []string{"Content-Length", "Content-Type"},
 			AllowCredentials: true,
-			MaxAge:           300,
+			MaxAge:           3600,
 			Debug:            os.Getenv("GO_ENV") == "development",
 		})
 		handler = c.Handler(r)
