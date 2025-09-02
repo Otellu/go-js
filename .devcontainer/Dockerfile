@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y \
 RUN go install golang.org/x/tools/gopls@v0.16.2 && \
     go install github.com/go-delve/delve/cmd/dlv@latest && \
     go install github.com/rakyll/hey@latest && \
-    go install github.com/cosmtrek/air@latest && \
+    go install github.com/cosmtrek/air@v1.61.0 && \
     go install honnef.co/go/tools/cmd/staticcheck@latest
 
 # Install global npm packages
