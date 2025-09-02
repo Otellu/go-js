@@ -143,12 +143,34 @@ func main() {
 	api.HandleFunc("/users", usersHandler).Methods("GET")
 
 	// CORS configuration
+	allowedOrigins := []string{
+		"http://localhost:5173",
+		"http://127.0.0.1:5173",
+	}
+
+	// Add Codespaces URLs dynamically
+	if os.Getenv("CODESPACES") == "true" {
+		codespace := os.Getenv("CODESPACE_NAME")
+		if codespace != "" {
+			allowedOrigins = append(allowedOrigins,
+				fmt.Sprintf("https://%s-5173.app.github.dev", codespace),
+				fmt.Sprintf("https://%s-8000.app.github.dev", codespace),
+			)
+		}
+	}
+
+	// For development, allow all origins if needed
+	if os.Getenv("GO_ENV") == "development" && os.Getenv("CODESPACES") != "true" {
+		allowedOrigins = append(allowedOrigins, "http://localhost:*")
+	}
+
 	c := cors.New(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:5173", "http://127.0.0.1:5173", "https://*.github.dev"},
+		AllowedOrigins:   allowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"*"},
 		AllowCredentials: true,
 		MaxAge:           300,
+		Debug:            os.Getenv("GO_ENV") == "development",
 	})
 
 	handler := c.Handler(r)

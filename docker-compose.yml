@@ -11,6 +11,8 @@ services:
       POSTGRES_URL: postgres://dev:dev@postgres:5432/app
       GO_ENV: development
       DATABASE_URL: postgres://dev:dev@postgres:5432/app
+      CODESPACES: ${CODESPACES:-false}
+      CODESPACE_NAME: ${CODESPACE_NAME:-}
     command: tail -f /dev/null
     depends_on:
       - postgres

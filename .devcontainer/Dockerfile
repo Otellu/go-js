@@ -29,6 +29,11 @@ RUN useradd -m -s /bin/bash vscode && \
     usermod -aG sudo vscode && \
     echo "vscode ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
+# Fix Go module cache permissions
+RUN mkdir -p /go/pkg/mod && \
+    chown -R vscode:vscode /go && \
+    chmod -R 755 /go/pkg
+
 # Set environment variables
 ENV PATH="/go/bin:${PATH}"
 ENV GO111MODULE=on
