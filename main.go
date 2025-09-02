@@ -81,11 +81,46 @@ func apiInfoHandler(w http.ResponseWriter, r *http.Request) {
 				"/api/health",
 				"/api/info",
 				"/api/users",
+				"/api/cors-debug",
 			},
 		},
 	}
 
 	json.NewEncoder(w).Encode(response)
+}
+
+func corsDebugHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		origin = "No Origin header present"
+	}
+	
+	response := map[string]interface{}{
+		"request": map[string]interface{}{
+			"origin":     origin,
+			"method":     r.Method,
+			"headers":    r.Header,
+			"url":        r.URL.String(),
+		},
+		"environment": map[string]string{
+			"CODESPACES":     os.Getenv("CODESPACES"),
+			"CODESPACE_NAME": os.Getenv("CODESPACE_NAME"),
+			"GO_ENV":         os.Getenv("GO_ENV"),
+		},
+		"cors_mode": getCORSMode(),
+		"timestamp": time.Now(),
+	}
+	
+	json.NewEncoder(w).Encode(response)
+}
+
+func getCORSMode() string {
+	if os.Getenv("CODESPACES") == "true" && os.Getenv("GO_ENV") == "development" {
+		return "codespaces-permissive"
+	}
+	return "standard"
 }
 
 func usersHandler(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +152,11 @@ func getEnvironment() string {
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		log.Printf("[%s] %s %s", r.Method, r.RequestURI, time.Since(start))
+		origin := r.Header.Get("Origin")
+		if origin == "" {
+			origin = "no-origin"
+		}
+		log.Printf("[%s] %s from %s (took %s)", r.Method, r.RequestURI, origin, time.Since(start))
 		next.ServeHTTP(w, r)
 	})
 }
@@ -141,6 +180,7 @@ func main() {
 	api.HandleFunc("/health", healthHandler).Methods("GET")
 	api.HandleFunc("/info", apiInfoHandler).Methods("GET")
 	api.HandleFunc("/users", usersHandler).Methods("GET")
+	api.HandleFunc("/cors-debug", corsDebugHandler).Methods("GET", "OPTIONS")
 
 	// CORS configuration
 	var handler http.Handler
