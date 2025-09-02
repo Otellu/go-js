@@ -1,4 +1,4 @@
-FROM golang:1.21-bookworm
+FROM golang:1.23-bookworm
 
 # Install Node.js 20
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
@@ -14,11 +14,11 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Go development tools
-RUN go install golang.org/x/tools/gopls@latest && \
+RUN go install golang.org/x/tools/gopls@v0.16.2 && \
     go install github.com/go-delve/delve/cmd/dlv@latest && \
     go install github.com/rakyll/hey@latest && \
     go install github.com/cosmtrek/air@latest && \
-    go install golang.org/x/lint/golint@latest
+    go install honnef.co/go/tools/cmd/staticcheck@latest
 
 # Install global npm packages
 RUN npm install -g pnpm@latest
