@@ -29,7 +29,7 @@ function PizzaList() {
   useEffect(() => {
     const fetchPizzas = async () => {
       try {
-        let url = `${process.env.REACT_APP_API_URL}/pizzas`;
+        let url = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/pizzas`;
         const res = await fetch(url);
         const data = await res.json();
         setPizzas(data);
