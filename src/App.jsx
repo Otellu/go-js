@@ -1,25 +1,25 @@
 import React from "react";
-import { CartProvider } from "./components/CartContext";
-import { AuthProvider } from "./components/AuthContext";
+import { CartProvider } from "./components/CartContext.jsx";
+import { AuthProvider } from "./components/AuthContext.jsx";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   useLocation,
 } from "react-router-dom";
-import ErrorBoundary from "./components/ErrorBoundary";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { Toaster } from "react-hot-toast";
-import Navbar from "./components/Navbar";
-import LandingPage from "./components/LandingPage";
-import AdminDashboard from "./pages/AdminDashboard";
-import UserLanding from "./pages/UserLanding";
-import NotAuthorized from "./pages/NotAuthorized";
-import RequireAuth from "./components/RequireAuth";
-import Footer from "./components/Footer";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import Checkout from "./pages/Checkout";
-import OrderHistory from "./pages/OrderHistory";
+import Navbar from "./components/Navbar.jsx";
+import LandingPage from "./components/LandingPage.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import UserLanding from "./pages/UserLanding.jsx";
+import NotAuthorized from "./pages/NotAuthorized.jsx";
+import RequireAuth from "./components/RequireAuth.jsx";
+import Footer from "./components/Footer.jsx";
+import Login from "./pages/Login.jsx";
+import Signup from "./pages/Signup.jsx";
+import Checkout from "./pages/Checkout.jsx";
+import OrderHistory from "./pages/OrderHistory.jsx";
 
 function Layout({ children }) {
   const location = useLocation();
