@@ -1,4 +1,7 @@
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+// Import dynamic API URL from config
+import { API_URL as BASE_URL } from '../config/api.js';
+
+const API_URL = `${BASE_URL}/api`;
 
 const handleResponse = async (response) => {
   if (!response.ok) {
