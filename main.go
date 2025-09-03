@@ -7,12 +7,15 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gorilla/mux"
 	_ "github.com/lib/pq"
 	"github.com/rs/cors"
 )
+
+/* ---------- Types ---------- */
 
 type HealthResponse struct {
 	Status   string    `json:"status"`
@@ -29,6 +32,8 @@ type APIResponse struct {
 
 var db *sql.DB
 
+/* ---------- DB ---------- */
+
 func initDB() error {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -37,42 +42,36 @@ func initDB() error {
 	if dsn == "" {
 		dsn = "postgres://dev:dev@localhost:5432/app?sslmode=disable"
 	}
-
 	var err error
 	db, err = sql.Open("postgres", dsn)
 	if err != nil {
 		return err
 	}
-
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(5)
 	db.SetConnMaxLifetime(5 * time.Minute)
-
 	return db.Ping()
 }
 
+/* ---------- Handlers ---------- */
+
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	
 	dbStatus := "connected"
 	if err := db.Ping(); err != nil {
 		dbStatus = "disconnected"
 	}
-
-	response := HealthResponse{
+	json.NewEncoder(w).Encode(HealthResponse{
 		Status:   "healthy",
 		Service:  "go-api",
 		Database: dbStatus,
 		Time:     time.Now(),
-	}
-
-	json.NewEncoder(w).Encode(response)
+	})
 }
 
 func apiInfoHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	
-	response := APIResponse{
+	json.NewEncoder(w).Encode(APIResponse{
 		Success: true,
 		Data: map[string]interface{}{
 			"version":     "1.0.0",
@@ -84,60 +83,45 @@ func apiInfoHandler(w http.ResponseWriter, r *http.Request) {
 				"/api/cors-debug",
 			},
 		},
-	}
-
-	json.NewEncoder(w).Encode(response)
+	})
 }
 
 func corsDebugHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	
 	origin := r.Header.Get("Origin")
 	if origin == "" {
 		origin = "No Origin header present"
 	}
-	
-	response := map[string]interface{}{
+	hcopy := make(map[string][]string, len(r.Header))
+	for k, v := range r.Header {
+		hcopy[k] = v
+	}
+	json.NewEncoder(w).Encode(map[string]interface{}{
 		"request": map[string]interface{}{
-			"origin":     origin,
-			"method":     r.Method,
-			"headers":    r.Header,
-			"url":        r.URL.String(),
+			"origin":  origin,
+			"method":  r.Method,
+			"headers": hcopy,
+			"url":     r.URL.String(),
 		},
 		"environment": map[string]string{
 			"CODESPACES":     os.Getenv("CODESPACES"),
 			"CODESPACE_NAME": os.Getenv("CODESPACE_NAME"),
-			"GO_ENV":         os.Getenv("GO_ENV"),
+			"GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": os.Getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"),
+			"GO_ENV": os.Getenv("GO_ENV"),
 		},
-		"cors_mode": getCORSMode(),
 		"timestamp": time.Now(),
-	}
-	
-	json.NewEncoder(w).Encode(response)
-}
-
-func getCORSMode() string {
-	if os.Getenv("CODESPACES") == "true" && os.Getenv("GO_ENV") == "development" {
-		return "codespaces-permissive"
-	}
-	return "standard"
+	})
 }
 
 func usersHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	
-	// Example endpoint - replace with actual implementation
 	users := []map[string]interface{}{
 		{"id": 1, "name": "Example User", "email": "user@example.com"},
 	}
-
-	response := APIResponse{
-		Success: true,
-		Data:    users,
-	}
-
-	json.NewEncoder(w).Encode(response)
+	json.NewEncoder(w).Encode(APIResponse{Success: true, Data: users})
 }
+
+/* ---------- Utils / Middleware ---------- */
 
 func getEnvironment() string {
 	if os.Getenv("CODESPACES") == "true" {
@@ -153,69 +137,73 @@ func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		origin := r.Header.Get("Origin")
-		forwardedHost := r.Header.Get("X-Forwarded-Host")
-		
 		if origin == "" {
 			origin = "no-origin"
 		}
-		
-		log.Printf("[%s] %s from %s (forwarded: %s) - %s", 
-			r.Method, r.RequestURI, origin, forwardedHost, time.Since(start))
-		
+		log.Printf("[%s] %s from %s - %s", r.Method, r.RequestURI, origin, time.Since(start))
 		next.ServeHTTP(w, r)
 	})
 }
 
-// Custom CORS middleware for Codespaces
-func customCORSMiddleware(next http.Handler) http.Handler {
+/* ---------- CORS ---------- */
+
+// Always-on wildcard CORS for Codespaces dev.
+// IMPORTANT: only safe because the frontend uses credentials: 'omit'.
+func simpleWildcardCORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// In Codespaces, always add CORS headers
-		if os.Getenv("CODESPACES") == "true" {
-			origin := r.Header.Get("Origin")
-			
-			// If no origin, construct from forwarded headers
-			if origin == "" && r.Header.Get("X-Forwarded-Host") != "" {
-				// Try to construct the origin from the forwarded host
-				proto := r.Header.Get("X-Forwarded-Proto")
-				if proto == "" {
-					proto = "https"
-				}
-				origin = proto + "://" + r.Header.Get("X-Forwarded-Host")
-				log.Printf("Constructed origin from forwarded headers: %s", origin)
-			}
-			
-			// Set CORS headers explicitly
-			if origin != "" {
-				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Set("Vary", "Origin")
-			} else {
-				// Fallback for requests without any origin information
-				w.Header().Set("Access-Control-Allow-Origin", "*")
-			}
-			
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD")
-			w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, X-CSRF-Token")
-			w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Type")
-			w.Header().Set("Access-Control-Max-Age", "3600")
-			
-			// Important: Don't use credentials with wildcard origin
-			if w.Header().Get("Access-Control-Allow-Origin") != "*" {
-				w.Header().Set("Access-Control-Allow-Credentials", "true")
-			}
-			
-			// Handle preflight requests
-			if r.Method == "OPTIONS" {
-				w.WriteHeader(http.StatusNoContent)
-				return
+		// Set on ALL responses, even if the proxy stripped Origin.
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		// Let preflight ask for anything; browsers will send what they need.
+		reqHeaders := r.Header.Get("Access-Control-Request-Headers")
+		if reqHeaders == "" {
+			reqHeaders = "Accept, Content-Type, Authorization, X-CSRF-Token"
+		}
+		w.Header().Set("Access-Control-Allow-Headers", reqHeaders)
+		// Expose a couple of useful headers
+		w.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Type")
+		// Cache preflight
+		w.Header().Set("Access-Control-Max-Age", "3600")
+
+		// Short-circuit preflights
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Safer restricted CORS when NOT in Codespaces (local / prod)
+func restrictedCORS(r http.Handler) http.Handler {
+	allowed := []string{
+		"http://localhost:5173", "http://127.0.0.1:5173",
+		"http://localhost:3000", "http://127.0.0.1:3000",
+	}
+	if raw := strings.TrimSpace(os.Getenv("CORS_ORIGINS")); raw != "" {
+		parts := strings.Split(raw, ",")
+		allowed = make([]string, 0, len(parts))
+		for _, p := range parts {
+			if s := strings.TrimSpace(p); s != "" {
+				allowed = append(allowed, s)
 			}
 		}
-		
-		next.ServeHTTP(w, r)
-	})
+	}
+	return cors.New(cors.Options{
+		AllowedOrigins:   allowed,
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Content-Type", "Authorization", "X-CSRF-Token"},
+		ExposedHeaders:   []string{"Content-Length", "Content-Type"},
+		AllowCredentials: true, // exact-origin echo
+		MaxAge:           3600,
+		Debug:            os.Getenv("GO_ENV") == "development",
+	}).Handler(r)
 }
 
+/* ---------- main ---------- */
+
 func main() {
-	// Initialize database
+	// DB
 	if err := initDB(); err != nil {
 		log.Printf("Warning: Database connection failed: %v", err)
 		log.Println("API will run without database features")
@@ -224,57 +212,40 @@ func main() {
 		defer db.Close()
 	}
 
-	// Create router
+	// Router
 	r := mux.NewRouter()
-	
-	// API routes
+
 	api := r.PathPrefix("/api").Subrouter()
 	api.Use(loggingMiddleware)
-	api.HandleFunc("/health", healthHandler).Methods("GET")
-	api.HandleFunc("/info", apiInfoHandler).Methods("GET")
-	api.HandleFunc("/users", usersHandler).Methods("GET")
+
+	api.HandleFunc("/health", healthHandler).Methods("GET", "OPTIONS")
+	api.HandleFunc("/info", apiInfoHandler).Methods("GET", "OPTIONS")
+	api.HandleFunc("/users", usersHandler).Methods("GET", "OPTIONS")
 	api.HandleFunc("/cors-debug", corsDebugHandler).Methods("GET", "OPTIONS")
 
-	// CORS configuration with best practices
-	var handler http.Handler
-	
+	// Catch-all OPTIONS (future-proof)
+	api.Methods("OPTIONS").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	// CORS: wildcard in Codespaces, restricted otherwise
+	var handler http.Handler = r
 	if os.Getenv("CODESPACES") == "true" {
-		// Use custom middleware for Codespaces that manually sets headers
-		log.Println("Using custom CORS middleware for Codespaces")
-		handler = customCORSMiddleware(r)
+		log.Println("CORS mode: Codespaces (wildcard, no credentials)")
+		handler = simpleWildcardCORSMiddleware(r)
 	} else {
-		// Use rs/cors for local/production with specific origins
-		allowedOrigins := []string{
-			"http://localhost:5173",
-			"http://127.0.0.1:5173",
-			"http://localhost:3000",  // Common React port
-			"http://127.0.0.1:3000",
-		}
-		
-		log.Printf("Using rs/cors with allowed origins: %v", allowedOrigins)
-		
-		c := cors.New(cors.Options{
-			AllowedOrigins:   allowedOrigins,
-			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Content-Type", "Content-Length", "Accept-Encoding", "Authorization", "X-CSRF-Token"},
-			ExposedHeaders:   []string{"Content-Length", "Content-Type"},
-			AllowCredentials: true,
-			MaxAge:           3600,
-			Debug:            os.Getenv("GO_ENV") == "development",
-		})
-		handler = c.Handler(r)
+		handler = restrictedCORS(r)
 	}
 
-	// Get port from environment or default
+	// Start
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8000"
 	}
-
 	addr := fmt.Sprintf(":%s", port)
 	log.Printf("Starting Go API server on %s", addr)
 	log.Printf("Environment: %s", getEnvironment())
-	
+
 	if err := http.ListenAndServe(addr, handler); err != nil {
 		log.Fatal("Server failed to start:", err)
 	}
