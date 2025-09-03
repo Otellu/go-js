@@ -53,6 +53,7 @@ func main() {
 	orderHandler := handlers.NewOrderHandler(orderService)
 	webhookHandler := handlers.NewWebhookHandler(deliveryService)
 	adminHandler := handlers.NewAdminHandler(pizzaService, orderService)
+	healthHandler := handlers.NewHealthHandler(db)
 
 	// Set up Gin router
 	if cfg.Environment == "production" {
@@ -67,7 +68,7 @@ func main() {
 	router.Use(gin.Recovery())
 
 	// Health check
-	router.GET("/api/health", handlers.HealthCheck)
+	router.GET("/api/health", healthHandler.HealthCheck)
 
 	// Public routes
 	// TODO: Enhance pizza endpoint to support filtering, sorting, and pagination

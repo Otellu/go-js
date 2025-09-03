@@ -20,6 +20,7 @@ import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import OrderHistory from "./pages/OrderHistory.jsx";
+import HealthCheck from "./pages/HealthCheck.jsx";
 
 function Layout({ children }) {
   const location = useLocation();
@@ -41,6 +42,7 @@ function AppContent() {
     <Layout>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/health" element={<HealthCheck />} />
         <Route
           path="/menu"
           element={
