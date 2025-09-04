@@ -3,6 +3,7 @@
     "dockerComposeFile": "../docker-compose.yml",
     "service": "app",
     "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+    "runServices": ["postgres", "app"],
     "forwardPorts": [5173, 8000, 5432],
     "portsAttributes": {
         "5173": { 
