@@ -31,6 +31,8 @@ services:
       POSTGRES_DB: app
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+      - ./database/init-seed.sh:/docker-entrypoint-initdb.d/init-seed.sh:ro
     ports:
       - "5432:5432"
 
