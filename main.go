@@ -67,6 +67,12 @@ func main() {
 	router.Use(middleware.LoggerMiddleware())
 	router.Use(gin.Recovery())
 
+	// Global OPTIONS handler for all preflight requests
+	// This ensures all OPTIONS requests get a quick 204 response
+	router.OPTIONS("/*path", func(c *gin.Context) {
+		c.Status(204) // No Content
+	})
+
 	// Health check
 	router.GET("/api/health", healthHandler.HealthCheck)
 

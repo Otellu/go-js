@@ -19,6 +19,11 @@ const getApiUrl = () => {
 
 export const API_URL = getApiUrl();
 
+// Check if we're in Codespaces
+export const isCodespaces = typeof window !== 'undefined' && 
+  (window.location.hostname.includes('github.dev') || 
+   window.location.hostname.includes('app.github.dev'));
+
 // Helper function to make API calls
 export const fetchAPI = async (endpoint, options = {}) => {
   const url = `${API_URL}/api${endpoint}`;
@@ -27,6 +32,9 @@ export const fetchAPI = async (endpoint, options = {}) => {
     headers: {
       'Content-Type': 'application/json',
     },
+    // In Codespaces, omit credentials due to CORS wildcard origin
+    // In local/production, include credentials for cookies/auth
+    credentials: isCodespaces ? 'omit' : 'include',
   };
 
   // Add auth token if available

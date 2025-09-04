@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { API_URL } from '../config/api.js';
+import { API_URL, isCodespaces } from '../config/api.js';
 
 function HealthCheck() {
   const [healthData, setHealthData] = useState(null);
@@ -14,7 +14,9 @@ function HealthCheck() {
     
     try {
       const startTime = performance.now();
-      const response = await fetch(`${API_URL}/api/health`);
+      const response = await fetch(`${API_URL}/api/health`, {
+        credentials: isCodespaces ? 'omit' : 'include',
+      });
       const endTime = performance.now();
       
       if (!response.ok) {
