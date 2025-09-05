@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useCallback, useState } from "react";
 import { useCart } from "./CartContext";
 import FilterButton from "./FilterButton";
+import { pizzaAPI } from "../services/api";
 
 // TODO: CANDIDATE TASK - Implement filtering, sorting, and infinite scroll
 //
@@ -29,9 +30,7 @@ function PizzaList() {
   useEffect(() => {
     const fetchPizzas = async () => {
       try {
-        let url = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/pizzas`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const data = await pizzaAPI.getAll();
         setPizzas(data);
       } catch (e) {
         setPizzas([]);
