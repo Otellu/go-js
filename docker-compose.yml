@@ -12,9 +12,10 @@ services:
       - ./database/init-seed.sh:/docker-entrypoint-initdb.d/20-init-seed.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dev -d app"]
-      interval: 2s
-      timeout: 2s
-      retries: 60
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
     ports:
       - "5432:5432"
 
