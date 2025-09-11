@@ -1,116 +1,164 @@
-# Go + React Full Stack Template
+# Code Challenge: Ingredient Inventory Management System
 
-A production-ready full-stack template featuring Go backend, React frontend, and PostgreSQL database, optimized for both local development and GitHub Codespaces.
+## Overview
 
-## Features
+You are tasked with building an **Ingredient Inventory Management System** for an existing pizza shop application. The goal is to add inventory tracking capabilities that integrate seamlessly with the current order processing flow.
 
-- **Go Backend** (Port 8000): RESTful API with Gorilla Mux, CORS support, and PostgreSQL integration
-- **React Frontend** (Port 5173): Vite-powered React app with hot module replacement
-- **PostgreSQL Database** (Port 5432): Containerized database with persistent storage
-- **GitHub Codespaces Ready**: Automatic environment detection and URL configuration
-- **DevContainer Support**: Full Docker Compose development environment
-- **Hot Reload**: Both frontend (Vite) and backend (Air) support hot reloading
+**Time Allocation**: This challenge is designed to be completed in **2-3 hours** for a working prototype.
 
-## Quick Start
+---
 
-### Local Development
+## Current System Context
 
-1. **Clone the repository**
-   ```bash
-   git clone <your-repo-url>
-   cd <your-repo-name>
-   ```
+### Existing Application
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   go mod download
-   ```
+- **Backend**: Go API with Gin framework, PostgreSQL database
+- **Frontend**: React with Vite, component-based architecture
+- **Authentication**: JWT-based auth with user/admin roles
+- **Database**: PostgreSQL with tables for users, pizzas, orders, order_items, pizza_ingredients
 
-3. **Start the database**
-   ```bash
-   docker-compose up postgres -d
-   ```
+### Key Files to Understand
 
-4. **Run the full stack**
-   ```bash
-   npm run dev:all
-   ```
+- `database/seed.sql` - Current database schema
+- `internal/models/` - Data models for pizzas, orders, users
+- `internal/services/order_service.go` - Current order processing logic
+- `src/pages/AdminDashboard.jsx` - Admin interface
+- `src/services/api.js` - Frontend API integration
 
-   Or run services individually:
-   ```bash
-   # Terminal 1 - Frontend
-   npm run dev
-   
-   # Terminal 2 - Backend
-   npm run api
-   ```
+---
 
-### GitHub Codespaces
+## Challenge Requirements
 
-1. Click "Code" → "Create codespace on main"
-2. Wait for the environment to build
-3. Run `npm run dev:all` in the terminal
-4. All ports will be automatically forwarded with proper URLs
+### Core Objectives ✅
 
-## Project Structure
+**Your solution MUST achieve these outcomes:**
+
+1. **📊 Basic Ingredient Tracking**
+
+   - Store quantity levels for pizza ingredients (simple integer quantities)
+   - Basic API endpoints to manage stock levels
+
+2. **🔄 Concurrent Order Processing**
+
+   - When orders are confirmed, automatically reduce ingredient quantities
+   - Handle multiple simultaneous orders safely (proper Go concurrency)
+   - Prevent negative stock with proper locking/transactions
+
+3. **🚨 Stock Validation**
+   - Prevent orders when insufficient ingredients available
+   - Return clear error messages for stock issues
+
+### Implementation Freedom 🎨
+
+**You have complete creative control over:**
+
+- **Database Design**: Schema structure, table relationships, indexing strategy
+- **API Architecture**: Endpoint design, request/response formats, error handling
+- **Frontend UX**: Component structure, state management, user interface design
+- **Technology Choices**: Additional libraries, patterns, or tools you want to use
+- **Data Flow**: How components communicate and data flows through the system
+- **Performance Optimizations**: Caching, batching, or other performance techniques
+
+---
+
+## Success Criteria
+
+### Must-Have Features (MVP)
+
+- [ ] **Ingredient Stock Management**: Basic API endpoints to manage ingredient quantities
+- [ ] **Concurrent Order Processing**: Handle multiple simultaneous orders safely
+- [ ] **Stock Deduction**: Automatically reduce stock when orders confirmed
+- [ ] **Overselling Prevention**: Block orders when ingredients insufficient
+
+### Nice-to-Have Features (Bonus Points)
+
+- [ ] **Advanced Concurrency**: Optimistic locking, retry mechanisms
+- [ ] **Recipe Management**: Define ingredient amounts per pizza
+- [ ] **Performance Testing**: Load testing with concurrent requests
+- [ ] **Admin Interface**: Simple UI to view/manage stock levels
+
+---
+
+## Getting Started
+
+### Setup Instructions
+
+1. **Clone the repository** and review the existing codebase
+2. **Start the application** using `npm run dev:all`
+3. **Explore the database** structure in `database/seed.sql`
+4. **Study existing patterns** in the codebase for consistency
+
+### Recommended Approach
+
+1. **Database Setup**: Create basic ingredients table with proper indexes
+2. **API Endpoints**: Build stock management endpoints (CRUD operations)
+3. **Order Integration**: Modify order service with transactional stock deduction
+4. **Concurrency Testing**: Test multiple simultaneous orders for race conditions
+
+### Technical Constraints
+
+- **Must use**: Existing Go backend and React frontend
+- **Must maintain**: Current authentication and routing patterns
+- **Database**: Must use PostgreSQL (you can modify the schema)
+- **No breaking changes**: Existing functionality must continue to work
+
+---
+
+## Submission Guidelines
+
+### What to Include
+
+1. **Complete Source Code**: All modifications and new files
+2. **Database Migration**: Scripts to set up your schema changes
+3. **README Documentation**:
+   - Setup and running instructions
+   - Feature overview and demo guide
+   - Technical decisions and trade-offs
+   - Any assumptions or limitations
+4. **Test Data**: Sample ingredients and scenarios for demonstration
+
+### What We'll Test
+
+- **Basic Flow**: Create ingredients → Place orders → Verify stock deduction
+- **Concurrency**: Multiple simultaneous orders for same ingredients
+- **Edge Cases**: Insufficient stock, race conditions, validation errors
+- **API Functionality**: Stock management endpoints work correctly
+
+---
+
+## Sample User Stories
 
 ```
-.
-├── docker-compose.yml       # Multi-service orchestration
-├── .devcontainer/          # DevContainer configuration
-│   ├── Dockerfile         # Go + Node.js environment
-│   └── devcontainer.json  # VSCode settings
-├── main.go                # Go API server
-├── go.mod                 # Go dependencies
-├── package.json           # Node dependencies & scripts
-├── vite.config.js         # Vite configuration
-├── index.html             # React entry point
-└── src/                   # React source code
-    ├── App.jsx           # Main React component
-    ├── components/       # React components
-    │   └── HealthCheck.jsx
-    └── services/         # API services
-        ├── api.js        # API client
-        └── environment.js # Environment detection
+As a developer, I want to:
+- Manage ingredient stock levels via API endpoints
+- Ensure concurrent orders don't cause race conditions
+- Test the system handles multiple simultaneous requests
+
+As a customer, I want to:
+- Have my order confirmed only if ingredients are available
+- Receive clear feedback if a pizza can't be made
+
+As the system, I need to:
+- Handle multiple concurrent orders safely
+- Automatically reduce stock when orders are confirmed
+- Prevent overselling through proper concurrency control
 ```
 
-## Available Scripts
+---
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start Vite dev server (frontend) |
-| `npm run api` | Start Go API server with hot reload |
-| `npm run dev:all` | Start both frontend and backend |
-| `npm run build` | Build frontend for production |
-| `go build` | Build Go binary |
-| `go test ./...` | Run Go tests |
+## Tips for Success
 
-## Environment Variables
+### 🚀 **Standing Out**
 
-See `.env.example` for available configuration options. The template automatically detects GitHub Codespaces environment and adjusts API URLs accordingly.
+- Demonstrate proper Go concurrency patterns (mutexes, channels, etc.)
+- Handle race conditions elegantly
+- Show understanding of database transactions
+- Implement robust error handling for concurrent scenarios
 
-## API Endpoints
+---
 
-- `GET /api/health` - Health check endpoint
-- `GET /api/info` - API information
-- `GET /api/users` - Example users endpoint
+**Remember**: There's no single "correct" solution. We're interested in seeing your approach to problem-solving, code organization, and building features that real users would find valuable.
 
-## Database Connection
+**Good luck!** 🍕✨
 
-Default PostgreSQL connection:
-```
-Host: localhost (or postgres in Docker)
-Port: 5432
-Database: app
-User: dev
-Password: dev
-```
-
-## Contributing
-
-Feel free to submit issues and pull requests to improve this template.
-
-## License
-
-MIT
+---

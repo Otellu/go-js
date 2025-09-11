@@ -3,19 +3,23 @@
     "dockerComposeFile": "../docker-compose.yml",
     "service": "app",
     "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+    "runServices": ["postgres", "app"],
     "forwardPorts": [5173, 8000, 5432],
     "portsAttributes": {
         "5173": { 
             "label": "Vite Frontend",
-            "onAutoForward": "notify"
+            "onAutoForward": "notify",
+            "visibility": "public"
         },
         "8000": { 
             "label": "Go API",
-            "onAutoForward": "notify"
+            "onAutoForward": "notify",
+            "visibility": "public"
         },
         "5432": { 
             "label": "PostgreSQL",
-            "onAutoForward": "silent"
+            "onAutoForward": "silent",
+            "visibility": "private"
         }
     },
     "extensions": [

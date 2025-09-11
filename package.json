@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "api": "air",
+    "api": "go run main.go",
     "api:build": "go build -o ./tmp/main .",
     "api:run": "go run main.go",
     "dev:all": "concurrently \"npm run dev\" \"npm run api\"",
@@ -18,7 +18,9 @@
   },
   "dependencies": {
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.23.0",
+    "react-hot-toast": "^2.4.1"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",

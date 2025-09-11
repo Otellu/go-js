@@ -1,63 +1,101 @@
-import { useState, useEffect } from 'react'
-import HealthCheck from './components/HealthCheck'
-import { getApiUrl } from './services/api'
-import './App.css'
+import React from "react";
+import { CartProvider } from "./components/CartContext.jsx";
+import { AuthProvider } from "./components/AuthContext.jsx";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { Toaster } from "react-hot-toast";
+import Navbar from "./components/Navbar.jsx";
+import LandingPage from "./components/LandingPage.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import UserLanding from "./pages/UserLanding.jsx";
+import NotAuthorized from "./pages/NotAuthorized.jsx";
+import RequireAuth from "./components/RequireAuth.jsx";
+import Footer from "./components/Footer.jsx";
+import Login from "./pages/Login.jsx";
+import Signup from "./pages/Signup.jsx";
+import Checkout from "./pages/Checkout.jsx";
+import OrderHistory from "./pages/OrderHistory.jsx";
+import HealthCheck from "./pages/HealthCheck.jsx";
 
-function App() {
-  const [environment, setEnvironment] = useState('detecting...')
-
-  useEffect(() => {
-    const isCodespaces = import.meta.env.VITE_CODESPACES === 'true'
-    setEnvironment(isCodespaces ? 'GitHub Codespaces' : 'Local Development')
-  }, [])
-
+function Layout({ children }) {
+  const location = useLocation();
+  const showNavFooter =
+    location.pathname !== "/login" && location.pathname !== "/signup";
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>Go + React Full Stack Template</h1>
-        <p className="environment-badge">
-          Environment: <strong>{environment}</strong>
-        </p>
-      </header>
-
-      <main className="app-main">
-        <section className="info-section">
-          <h2>Quick Start</h2>
-          <div className="info-grid">
-            <div className="info-card">
-              <h3>Frontend</h3>
-              <p>React + Vite running on port 5173</p>
-              <code>npm run dev</code>
-            </div>
-            <div className="info-card">
-              <h3>Backend</h3>
-              <p>Go API server running on port 8000</p>
-              <code>npm run api</code>
-            </div>
-            <div className="info-card">
-              <h3>Database</h3>
-              <p>PostgreSQL running on port 5432</p>
-              <code>postgres://dev:dev@postgres:5432/app</code>
-            </div>
-          </div>
-        </section>
-
-        <section className="health-section">
-          <h2>System Health</h2>
-          <HealthCheck />
-        </section>
-
-        <section className="api-info">
-          <h3>API Configuration</h3>
-          <p>Current API URL: <code>{getApiUrl()}</code></p>
-        </section>
-      </main>
-
-      <footer className="app-footer">
-        <p>Ready for development in both local and GitHub Codespaces environments</p>
-      </footer>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {showNavFooter && <Navbar />}
+      <div className="flex-grow flex justify-center py-10">
+        <div className="w-full max-w-4xl">{children}</div>
+      </div>
+      {showNavFooter && <Footer />}
     </div>
-  )
+  );
 }
 
-export default App
+function AppContent() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/health" element={<HealthCheck />} />
+        <Route
+          path="/menu"
+          element={
+            <RequireAuth>
+              <UserLanding />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth adminOnly={true}>
+              <AdminDashboard />
+            </RequireAuth>
+          }
+        />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/not-authorized" element={<NotAuthorized />} />
+        <Route
+          path="/checkout"
+          element={
+            <RequireAuth>
+              <Checkout />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <RequireAuth>
+              <OrderHistory />
+            </RequireAuth>
+          }
+        />
+      </Routes>
+    </Layout>
+  );
+}
+
+function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <CartProvider>
+          <Router basename={import.meta.env.VITE_BASE_PATH || '/'}>
+            <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
+            <AppContent />
+          </Router>
+        </CartProvider>
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}
+
+export default App;
