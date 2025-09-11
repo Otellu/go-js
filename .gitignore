@@ -39,3 +39,6 @@ tmp/
 *.db
 *.sqlite
 pgdata/
+
+# AI
+CLAUDE.md
