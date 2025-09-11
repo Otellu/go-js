@@ -25,7 +25,7 @@ import HealthCheck from "./pages/HealthCheck.jsx";
 function Layout({ children }) {
   const location = useLocation();
   const showNavFooter =
-    location.pathname !== "/login" && location.pathname !== "/signup";
+    location.pathname !== "/login" && location.pathname !== "/signu";
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {showNavFooter && <Navbar />}
@@ -88,7 +88,7 @@ function App() {
     <ErrorBoundary>
       <AuthProvider>
         <CartProvider>
-          <Router basename={import.meta.env.VITE_BASE_PATH || '/'}>
+          <Router basename={import.meta.env.VITE_BASE_PATH || "/"}>
             <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
             <AppContent />
           </Router>
