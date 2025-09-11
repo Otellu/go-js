@@ -49,6 +49,8 @@ function AdminDashboard() {
         <div className="bg-white p-6 rounded-lg shadow">
           <h3 className="text-lg font-semibold text-gray-700 mb-2">Total Revenue</h3>
           <p className="text-3xl font-bold text-red-600">₹{totalRevenue}</p>
+          <p className="text-3xl font-bold text-red-600">₹{totalRevenue}</p>
+          <p className="text-3xl font-bold text-red-600">₹{totalRevenue}</p>
         </div>
       </div>
       {/* Orders Table */}
@@ -62,6 +64,7 @@ function AdminDashboard() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
@@ -83,6 +86,7 @@ function AdminDashboard() {
                     <span className="text-gray-500">{order.user?.email}</span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
+                    {order.items.length} item(s)
                     {order.items.length} item(s)
                     <br />
                     <span className="text-gray-500 text-xs">
