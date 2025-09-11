@@ -28,7 +28,7 @@
         "esbenp.prettier-vscode",
         "bradlc.vscode-tailwindcss",
         "github.copilot",
-        "ms-ossdata.vscode-pgsql"
+        "cweijan.vscode-mysql-client2"
     ],
     "postCreateCommand": "if [ -f go.mod ]; then go mod download; fi && if [ -f package.json ]; then npm install; fi",
     "settings": {
