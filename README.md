@@ -88,6 +88,22 @@ You are tasked with building an **Ingredient Inventory Management System** for a
 3. **Explore the database** structure in `database/seed.sql`
 4. **Study existing patterns** in the codebase for consistency
 
+### Credentials
+
+The application comes with pre-seeded accounts:
+
+**Admin Account:**
+
+- Email: `admin@pizza-shop.com`
+- Password: `password`
+- Access: Full admin dashboard, user management, order management
+
+**User Account:**
+
+- Email: `user@pizza-shop.com`
+- Password: `password`
+- Access: Browse pizzas, place orders, view order history
+
 ### Recommended Approach
 
 1. **Database Setup**: Create basic ingredients table with proper indexes
