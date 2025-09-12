@@ -37,7 +37,7 @@ func main() {
 
 	// Seed admin user
 	log.Println("Seeding admin user...")
-	adminPassword, err := utils.HashPassword("admin123")
+	adminPassword, err := utils.HashPassword("password")
 	if err != nil {
 		log.Fatalf("Failed to hash admin password: %v", err)
 	}

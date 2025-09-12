@@ -23,7 +23,7 @@ The seed script creates:
 ### Admin User
 
 - **Email**: `admin@pizzashop.com`
-- **Password**: `admin123`
+- **Password**: `password`
 - **Role**: `admin`
 
 ### Sample Pizzas
@@ -63,5 +63,5 @@ psql -h localhost -p 5432 -U dev -d app -f database/seed.sql
 ## Notes
 
 - The script uses `ON CONFLICT DO NOTHING` to prevent duplicate entries
-- Password hash is pre-computed for `admin123` using bcrypt
+- Password hash is pre-computed for `password` using bcrypt
 - All timestamps are set automatically by the database
