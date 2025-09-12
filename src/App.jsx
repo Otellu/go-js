@@ -21,6 +21,7 @@ import Signup from "./pages/Signup.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import OrderHistory from "./pages/OrderHistory.jsx";
 import HealthCheck from "./pages/HealthCheck.jsx";
+import Ingredients from "./pages/Ingredients.jsx";
 
 function Layout({ children }) {
   const location = useLocation();
@@ -59,6 +60,14 @@ function AppContent() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/ingredients"
+          element={
+            <RequireAuth adminOnly={true}>
+              <Ingredients />
+            </RequireAuth>
+          }
+        />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/not-authorized" element={<NotAuthorized />} />
@@ -88,7 +97,7 @@ function App() {
     <ErrorBoundary>
       <AuthProvider>
         <CartProvider>
-          <Router basename={import.meta.env.VITE_BASE_PATH || '/'}>
+          <Router basename={import.meta.env.VITE_BASE_PATH || "/"}>
             <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
             <AppContent />
           </Router>

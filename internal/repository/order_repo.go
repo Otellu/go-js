@@ -111,7 +111,7 @@ func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models
 		}
 
 		// Get order items for each order
-		items, err := r.getOrderItems(ctx, order.ID)
+		items, err := r.GetOrderItems(ctx, order.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -142,7 +142,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, orderID, userID int) (*mo
 	}
 
 	// Get order items
-	items, err := r.getOrderItems(ctx, orderID)
+	items, err := r.GetOrderItems(ctx, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +151,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, orderID, userID int) (*mo
 	return &order, nil
 }
 
-func (r *OrderRepository) getOrderItems(ctx context.Context, orderID int) ([]models.OrderItem, error) {
+func (r *OrderRepository) GetOrderItems(ctx context.Context, orderID int) ([]models.OrderItem, error) {
 	query := `
 		SELECT id, order_id, pizza_id, pizza_name, price, quantity
 		FROM order_items WHERE order_id = $1`

@@ -24,6 +24,11 @@ func (db *DB) RunMigrations(ctx context.Context) error {
 		return fmt.Errorf("failed to create pizza ingredients table: %v", err)
 	}
 
+	// Create pizza ingredients table
+	if err := db.createIngredientsTable(ctx); err != nil {
+		return fmt.Errorf("failed to create ingredients table: %v", err)
+	}
+
 	// Create orders table
 	if err := db.createOrdersTable(ctx); err != nil {
 		return fmt.Errorf("failed to create orders table: %v", err)
@@ -87,6 +92,21 @@ func (db *DB) createPizzaIngredientsTable(ctx context.Context) error {
 			id SERIAL PRIMARY KEY,
 			pizza_id INTEGER REFERENCES pizzas(id) ON DELETE CASCADE,
 			ingredient VARCHAR(255) NOT NULL
+		);
+	`
+	_, err := db.Exec(ctx, query)
+	return err
+}
+
+func (db *DB) createIngredientsTable(ctx context.Context) error {
+	query := `
+		CREATE TABLE IF NOT EXISTS ingredients (
+			id SERIAL PRIMARY KEY,
+			pizza_id INTEGER REFERENCES pizzas(id) ON DELETE CASCADE,
+			name VARCHAR(255) NOT NULL,
+			quantity INTEGER NOT NULL CHECK (quantity > 0),
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 		);
 	`
 	_, err := db.Exec(ctx, query)

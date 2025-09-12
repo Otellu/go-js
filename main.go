@@ -39,17 +39,20 @@ func main() {
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
 	pizzaRepo := repository.NewPizzaRepository(db)
+	ingredientRepo := repository.NewIngredientRepository(db)
 	orderRepo := repository.NewOrderRepository(db)
 
 	// Initialize services
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret)
 	pizzaService := services.NewPizzaService(pizzaRepo)
+	ingredientService := services.NewIngredientService(ingredientRepo)
 	orderService := services.NewOrderService(orderRepo, pizzaRepo)
 	deliveryService := services.NewDeliveryService(orderService)
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
 	pizzaHandler := handlers.NewPizzaHandler(pizzaService)
+	ingredientHandler := handlers.NewIngredientHandler(ingredientService)
 	orderHandler := handlers.NewOrderHandler(orderService)
 	webhookHandler := handlers.NewWebhookHandler(deliveryService)
 	adminHandler := handlers.NewAdminHandler(pizzaService, orderService)
@@ -107,6 +110,10 @@ func main() {
 	{
 		admin.GET("/dashboard", adminHandler.GetDashboardStats)
 		admin.POST("/pizzas", pizzaHandler.CreatePizza)
+		admin.GET("/ingredients/:pizza_id", ingredientHandler.GetIngredientsByPizza)
+		admin.POST("/ingredients", ingredientHandler.CreateIngredient)
+		admin.PUT("/ingredients/:ingredient_id", ingredientHandler.UpdateIngredient)
+		admin.DELETE("/ingredients/:ingredient_id", ingredientHandler.UpdateIngredient)
 		admin.GET("/orders", orderHandler.GetOrders)
 	}
 
