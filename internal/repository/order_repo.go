@@ -6,6 +6,8 @@ import (
 
 	"pizza-api-go/internal/database"
 	"pizza-api-go/internal/models"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type OrderRepository struct {
@@ -182,6 +184,35 @@ func (r *OrderRepository) UpdateStatus(ctx context.Context, orderID int, status 
 	_, err := r.db.Exec(ctx, query, status, orderID)
 	if err != nil {
 		return fmt.Errorf("failed to update order status: %v", err)
+	}
+	return nil
+}
+func (r *OrderRepository) BeginTx(ctx context.Context) (pgx.Tx, error) {
+	return r.db.Begin(ctx)
+}
+
+func (r *OrderRepository) CreateWithTx(ctx context.Context, tx pgx.Tx, order *models.Order, items []models.OrderItem) error {
+	// Insert order
+	query := `
+		INSERT INTO orders (user_id, status, delivery_address, total_amount, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id`
+	if err := tx.QueryRow(ctx, query,
+		order.UserID, order.Status, order.DeliveryAddress, order.TotalAmount,
+		order.CreatedAt, order.UpdatedAt).Scan(&order.ID); err != nil {
+		return fmt.Errorf("create order (tx): %v", err)
+	}
+
+	// Insert items
+	for i := range items {
+		items[i].OrderID = order.ID
+		_, err := tx.Exec(ctx, `
+			INSERT INTO order_items (order_id, pizza_id, pizza_name, price, quantity)
+			VALUES ($1, $2, $3, $4, $5)
+		`, items[i].OrderID, items[i].PizzaID, items[i].PizzaName, items[i].Price, items[i].Quantity)
+		if err != nil {
+			return fmt.Errorf("create order item (tx): %v", err)
+		}
 	}
 	return nil
 }

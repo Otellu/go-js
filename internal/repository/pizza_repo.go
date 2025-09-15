@@ -99,3 +99,58 @@ func (r *PizzaRepository) GetByID(ctx context.Context, id int) (*models.Pizza, e
 
 	return &pizza, nil
 }
+
+func (r *PizzaRepository) AggregateIngredientsForOrder(
+	ctx context.Context,
+	items []models.OrderItemRequest,
+) (map[int]int, error) {
+	result := make(map[int]int)
+	if len(items) == 0 {
+		return result, nil
+	}
+
+	// Build: unique pizzaIDs and quantity by pizzaID
+	qtyByPizza := make(map[int]int)
+	pizzaIDs := make([]int, 0, len(items))
+	seen := make(map[int]struct{})
+
+	for _, it := range items {
+		qtyByPizza[it.PizzaID] += it.Quantity
+		if _, ok := seen[it.PizzaID]; !ok {
+			seen[it.PizzaID] = struct{}{}
+			pizzaIDs = append(pizzaIDs, it.PizzaID)
+		}
+	}
+
+	// Fetch recipe rows for all pizzas in one query.
+	// Schema: pizza_ingredients(pizza_id, ingredient_id, units_needed, ...)
+	const q = `
+		SELECT pizza_id, ingredient_id, units_needed
+		FROM pizza_ingredients
+		WHERE pizza_id = ANY($1)
+	`
+
+	rows, err := r.db.Query(ctx, q, pizzaIDs)
+	if err != nil {
+		return nil, fmt.Errorf("aggregate ingredients: query pizza_ingredients: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var pizzaID, ingredientID, unitsPerPizza int
+		if err := rows.Scan(&pizzaID, &ingredientID, &unitsPerPizza); err != nil {
+			return nil, fmt.Errorf("aggregate ingredients: scan: %w", err)
+		}
+		// Defensive: ingredient_id should be NOT NULL after migration.
+		if ingredientID == 0 {
+			return nil, fmt.Errorf("aggregate ingredients: missing ingredient_id for pizza_id=%d", pizzaID)
+		}
+		totalForThisPizza := unitsPerPizza * qtyByPizza[pizzaID]
+		result[ingredientID] += totalForThisPizza
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("aggregate ingredients: rows: %w", err)
+	}
+	return result, nil
+}
