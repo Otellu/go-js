@@ -26,6 +26,38 @@ CREATE TABLE IF NOT EXISTS pizzas (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Create ingredients table if it doesn't exist
+CREATE TABLE IF NOT EXISTS ingredients (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    quantity INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_ingredients_name ON ingredients(name);
+
+-- Seed some stock so the app has data
+INSERT INTO ingredients (name, quantity) VALUES
+  ('Tomato Sauce', 100),
+  ('Mozzarella', 100),
+  ('Fresh Basil', 50),
+  ('Pepperoni', 80),
+  ('Bell Peppers', 60),
+  ('Onions', 60),
+  ('Mushrooms', 60),
+  ('Olives', 60),
+  ('BBQ Sauce', 50),
+  ('Grilled Chicken', 70),
+  ('Red Onions', 60),
+  ('Cilantro', 40),
+  ('Ham', 70),
+  ('Pineapple', 70),
+  ('Sausage', 70),
+  ('Cheddar', 80),
+  ('Parmesan', 80),
+  ('Bacon', 60)
+ON CONFLICT (name) DO NOTHING;
+
+
 -- Create pizza_ingredients table if it doesn't exist
 CREATE TABLE IF NOT EXISTS pizza_ingredients (
     id SERIAL PRIMARY KEY,

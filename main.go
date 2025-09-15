@@ -40,12 +40,14 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	pizzaRepo := repository.NewPizzaRepository(db)
 	orderRepo := repository.NewOrderRepository(db)
+	ingredientRepo := repository.NewIngredientRepository(db)
 
 	// Initialize services
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret)
 	pizzaService := services.NewPizzaService(pizzaRepo)
-	orderService := services.NewOrderService(orderRepo, pizzaRepo)
+	orderService := services.NewOrderService(orderRepo, pizzaRepo, ingredientRepo)
 	deliveryService := services.NewDeliveryService(orderService)
+	ingredientService := services.NewIngredientService(ingredientRepo)
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
@@ -54,6 +56,7 @@ func main() {
 	webhookHandler := handlers.NewWebhookHandler(deliveryService)
 	adminHandler := handlers.NewAdminHandler(pizzaService, orderService)
 	healthHandler := handlers.NewHealthHandler(db)
+	ingredientHandler := handlers.NewIngredientHandler(ingredientService)
 
 	// Set up Gin router
 	if cfg.Environment == "production" {
@@ -108,6 +111,11 @@ func main() {
 		admin.GET("/dashboard", adminHandler.GetDashboardStats)
 		admin.POST("/pizzas", pizzaHandler.CreatePizza)
 		admin.GET("/orders", orderHandler.GetOrders)
+		admin.GET("/ingredients", ingredientHandler.List)
+		admin.POST("/ingredients", ingredientHandler.Create)
+		admin.PUT("/ingredients/:id", ingredientHandler.Update)
+		admin.DELETE("/ingredients/:id", ingredientHandler.Delete)
+		admin.PATCH("/ingredients/:id/adjust", ingredientHandler.Adjust)
 	}
 
 	// Webhook routes
